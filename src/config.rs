@@ -3,6 +3,15 @@ use serde::Deserialize;
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 
+pub fn normalize_path(path: &str) -> PathBuf {
+    if let Some(rest) = path.strip_prefix("~/") {
+        if let Ok(home) = std::env::var("HOME") {
+            return PathBuf::from(home).join(rest);
+        }
+    }
+    PathBuf::from(path)
+}
+
 #[derive(Debug)]
 pub struct Config {
     pub gap_minutes: u32,
@@ -115,7 +124,7 @@ impl Project {
             .map(|(key, entry)| Self {
                 key,
                 label: entry.label,
-                paths: entry.paths.into_iter().map(PathBuf::from).collect(),
+                paths: entry.paths.into_iter().map(|p| normalize_path(&p)).collect(),
                 hourly_rate: entry.hourly_rate,
                 currency: entry.currency.unwrap_or_else(|| "JPY".to_string()),
                 billable: entry.billable.unwrap_or(true),

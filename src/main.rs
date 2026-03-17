@@ -147,12 +147,7 @@ fn current_month() -> String {
 }
 
 fn expand_home(path: &str) -> PathBuf {
-    if let Some(rest) = path.strip_prefix("~/") {
-        if let Ok(home) = std::env::var("HOME") {
-            return PathBuf::from(home).join(rest);
-        }
-    }
-    PathBuf::from(path)
+    tally::config::normalize_path(path)
 }
 
 #[cfg(test)]

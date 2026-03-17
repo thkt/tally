@@ -23,8 +23,10 @@ impl Collector for GitCollector {
     fn collect(&self, since: DateTime<Utc>) -> Result<Vec<Event>> {
         let mut all_events = Vec::new();
         for repo in &self.repo_paths {
-            let events = collect_from_repo(repo, since)?;
-            all_events.extend(events);
+            match collect_from_repo(repo, since) {
+                Ok(events) => all_events.extend(events),
+                Err(e) => eprintln!("Warning: skipping {}: {e}", repo.display()),
+            }
         }
         all_events.sort_by_key(|e| e.timestamp);
         Ok(all_events)
@@ -44,6 +46,12 @@ fn collect_from_repo(repo: &Path, since: DateTime<Utc>) -> Result<Vec<Event>> {
         ])
         .output()
         .context("Failed to run git log")?;
+
+    if !output.status.success() {
+        let stderr = String::from_utf8_lossy(&output.stderr);
+        eprintln!("Warning: git log failed for {}: {stderr}", repo.display());
+        return Ok(vec![]);
+    }
 
     let stdout = String::from_utf8_lossy(&output.stdout);
     parse_log(&stdout, repo)
@@ -106,16 +114,7 @@ pub fn scan_repos(paths: &[PathBuf]) -> Vec<PathBuf> {
 }
 
 fn expand_tilde(path: &Path) -> PathBuf {
-    if let Ok(stripped) = path.strip_prefix("~") {
-        if let Some(home) = dirs_home() {
-            return home.join(stripped);
-        }
-    }
-    path.to_path_buf()
-}
-
-fn dirs_home() -> Option<PathBuf> {
-    std::env::var_os("HOME").map(PathBuf::from)
+    crate::config::normalize_path(&path.to_string_lossy())
 }
 
 #[cfg(test)]

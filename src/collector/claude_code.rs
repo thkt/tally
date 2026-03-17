@@ -105,9 +105,10 @@ pub fn parse_session(content: &str, since: DateTime<Utc>) -> Result<Vec<Event>> 
         }
 
         let timestamp = match &entry.timestamp {
-            Some(ts) => ts
-                .parse::<DateTime<Utc>>()
-                .with_context(|| format!("Invalid timestamp: {ts}"))?,
+            Some(ts) => match ts.parse::<DateTime<Utc>>() {
+                Ok(dt) => dt,
+                Err(_) => continue,
+            },
             None => continue,
         };
 
