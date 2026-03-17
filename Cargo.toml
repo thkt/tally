@@ -1,0 +1,9 @@
+[package]
+name = "tally"
+version = "0.1.0"
+edition = "2024"
+description = "Automatic time tracking for developers. Captures work from git and AI tools."
+license = "MIT"
+repository = "https://github.com/thkt/tally"
+
+[dependencies]
